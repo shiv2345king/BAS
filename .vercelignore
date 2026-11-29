@@ -1,0 +1,5 @@
+# Only the static website is uploaded when deploying with the Vercel CLI.
+*
+!docs
+!docs/**
+!vercel.json

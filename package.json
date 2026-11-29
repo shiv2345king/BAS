@@ -1,0 +1,19 @@
+{
+  "name": "bookshop-automation-system",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bookshop Automation System (BAS v2.0) - Heritage Bookstore",
+  "main": "docs/index.html",
+  "scripts": {
+    "start": "npx serve docs"
+  },
+  "keywords": [
+    "bookshop",
+    "pos",
+    "software-engineering",
+    "java",
+    "oop"
+  ],
+  "author": "Shirshendu Podder, Shougata Sikder, Shiladitya Saha, Shivam Gupta",
+  "license": "MIT"
+}

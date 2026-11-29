@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------
+# Sensitive: databases (contain user accounts and sales data)
+# The app recreates data/bookshop.db automatically on first run.
+# ---------------------------------------------------------------
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+*.sqlite
+*.sqlite3
+*.db
+
+# Login credentials and secrets (keep these local, never commit)
+CREDENTIALS.md
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+.vercel/
+.netlify/
+
+# Build output and packaged releases (contain a copy of the database)
+build/
+target/
+dist/
+release/
+out/
+*.class
+*.zip
+*.war
+
+# Dependencies and tooling
+node_modules/
+nbproject/private/
+.idea/
+.vscode/
+*.iml
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
