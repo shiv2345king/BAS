@@ -425,6 +425,21 @@
     }
     @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
+    /* Quick Role Switcher Banner */
+    .demo-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .demo-bar-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
     footer {
       background: var(--dark);
       color: var(--surface);
@@ -513,6 +528,35 @@
     .auth-btn { width: 100%; justify-content: center; padding: 14px; font-size: 16px; margin-top: 6px; }
     .auth-foot { text-align: center; color: var(--text-muted); font-size: 12.5px; margin-top: 18px; }
     @media (max-width: 900px) { body.locked #auth-screen { grid-template-columns: 1fr; } .auth-art { min-height: 300px; } .auth-art .hero-inner { padding-bottom: 130px; } .auth-art .hero-title { font-size: 34px; } }
+
+    /* ===== Customer storefront (Browse Books / My Cart) ===== */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip { padding: 7px 16px; border-radius: 30px; border: 1.5px solid var(--border); background: #fff; color: var(--dark); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .18s ease; }
+    .chip:hover { border-color: var(--accent); background: var(--accent-light); }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 20px; }
+    .shop-card { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 4px; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; animation: riseIn .45s ease both; }
+    .shop-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+    .shop-stage { background: linear-gradient(180deg, #F8F0E2, #F0E4D0); border-radius: 12px; padding: 16px 0 14px; display: flex; justify-content: center; position: relative; margin-bottom: 8px; }
+    .shop-cover { width: 124px; height: 176px; border-radius: 5px; box-shadow: 0 10px 22px rgba(43,29,20,.32); transition: transform .3s ease; }
+    .shop-card:hover .shop-cover { transform: scale(1.05) rotate(-1.5deg); }
+    .stock-chip { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.93); padding: 2px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+    .stock-ok { color: var(--badge-green-txt); } .stock-low { color: var(--badge-amber-txt); } .stock-out { color: var(--badge-red-txt); }
+    .shop-title { font-weight: 700; font-size: 15.5px; line-height: 1.3; min-height: 40px; }
+    .shop-author { font-size: 13px; color: var(--text-muted); }
+    .shop-price-row { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 8px; }
+    .shop-price { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .shop-price-row s { color: var(--text-muted); font-size: 13px; }
+    .shop-off { color: var(--badge-green-txt); font-size: 12.5px; font-weight: 700; }
+    .shop-add { width: 100%; justify-content: center; margin-top: auto; }
+    .cart-line { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
+    .cart-line:last-child { border-bottom: none; }
+    .qty-ctl { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .qty-ctl button { width: 30px; height: 30px; border: none; background: var(--surface); cursor: pointer; font-size: 16px; font-weight: 700; color: var(--dark); }
+    .qty-ctl button:hover { background: var(--accent-light); }
+    .qty-ctl span { min-width: 34px; text-align: center; font-weight: 700; }
+    .empty-state { text-align: center; padding: 46px 10px; color: var(--text-muted); }
+    .empty-state .es-title { font-family: 'Playfair Display', Georgia, serif; font-size: 22px; color: var(--dark); margin-bottom: 4px; }
   </style>
 </head>
 <body>
@@ -592,6 +636,8 @@
 
   <!-- Navigation Tabs -->
   <nav class="nav-bar">
+    <button class="nav-tab" onclick="showTab('browse')">📚 Browse Books</button>
+    <button class="nav-tab" id="nav-cart-btn" onclick="showTab('cart')">🛍️ My Cart & Checkout</button>
     <button class="nav-tab active" onclick="showTab('pos')">🛒 POS Counter Billing</button>
     <button class="nav-tab" onclick="showTab('inventory')">📦 Inventory Management</button>
     <button class="nav-tab" onclick="showTab('analytics')">📊 Period Sales Reports</button>
@@ -861,6 +907,78 @@
       </div>
     </div>
 
+    <!-- SECTION 6: CUSTOMER STOREFRONT - BROWSE BOOKS -->
+    <div id="tab-browse" class="tab-pane" style="display: none;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Browse Books</div>
+            <div class="card-desc">Find your next read &mdash; student and fiction discounts are applied automatically</div>
+          </div>
+          <input type="text" id="browse-search" class="form-control" style="max-width: 300px;" placeholder="Search title, author or ISBN..." oninput="renderBrowse()">
+        </div>
+        <div id="browse-chips" class="chip-row"></div>
+        <div id="browse-grid" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- SECTION 7: CUSTOMER CART & CHECKOUT -->
+    <div id="tab-cart" class="tab-pane" style="display: none;">
+      <div class="pos-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Your Shopping Cart</div>
+              <div class="card-desc">Review your books before placing the order</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="clearCustomerCart()">Empty Cart</button>
+          </div>
+          <div id="customer-cart-items"></div>
+        </div>
+
+        <div class="card" style="align-self: start;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Order Summary</div>
+              <div class="card-desc">Discounts are already included</div>
+            </div>
+          </div>
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;"><span>Original Subtotal:</span><strong id="cust-original">&#8377; 0.00</strong></div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--badge-green-txt);"><span>You Save:</span><strong id="cust-savings">- &#8377; 0.00</strong></div>
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 8px 0;">
+            <div style="display: flex; justify-content: space-between; font-size: 18.7px; font-weight: 700;"><span>Total Payable:</span><span id="cust-total" style="color: var(--primary);">&#8377; 0.00</span></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Method</label>
+            <select id="cust-payment-method" class="form-control">
+              <option value="UPI">UPI / QR Code</option>
+              <option value="CARD">Debit / Credit Card</option>
+              <option value="CASH">Cash on Pickup</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 17px;" onclick="placeCustomerOrder()">Place Order &amp; Get Invoice</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">My Orders</div>
+            <div class="card-desc">Your previous purchases</div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr><th>Order Number</th><th>Date / Time</th><th>Payment Mode</th><th>Total (&#8377;)</th><th>Status</th></tr>
+            </thead>
+            <tbody id="my-orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- MODALS -->
@@ -883,7 +1001,7 @@
     </div>
   </div>
 
-  <!-- Sign Up Modal (Shopkeeper, Customer, Vendor) -->
+  <!-- Sign Up Modal (All 4 Roles Supported) -->
   <div class="modal-overlay" id="modal-register">
     <div class="modal-card">
       <button class="modal-close" onclick="closeModal('modal-register')">&times;</button>
@@ -1137,6 +1255,8 @@
       const tabBtn = Array.from(document.querySelectorAll('.nav-tab')).find(b => b.getAttribute('onclick')?.includes(tabId));
       if (tabBtn) tabBtn.classList.add('active');
 
+      if (tabId === 'browse') renderBrowse();
+      if (tabId === 'cart') renderCustomerCart();
       if (tabId === 'pos') renderPosCatalog();
       if (tabId === 'inventory') renderInventory();
       if (tabId === 'analytics') renderAnalytics();
@@ -1264,6 +1384,10 @@
         }).join('');
       }
 
+      posCart.forEach(item => {
+        // Already accumulated
+      });
+
       const savings = origTotal - finalTotal;
 
       countDisplay.innerText = totalItems;
@@ -1282,6 +1406,47 @@
     function clearCart() {
       posCart = [];
       updateCartUI();
+    }
+
+    function discountRateFor(type) {
+      return type === 'Academic' ? 0.15 : (type === 'Fiction' ? 0.05 : 0.0);
+    }
+
+    function buildInvoiceText(o) {
+      const totalSavings = o.origTotal - o.finalTotal;
+      let t =
+`================================================================
+                 HERITAGE BOOKSTORE
+              Bookshop Automation Software (BAS v2.0)
+                 Kolkata, West Bengal
+================================================================
+ Invoice No : ${o.orderNum}         Date: ${o.orderDate}
+ Customer   : ${o.customerName}
+ Handled by : ${o.cashier}
+----------------------------------------------------------------
+SL  ITEM DESCRIPTION                     QTY    RATE(₹)    TOTAL(₹)
+----------------------------------------------------------------\n`;
+      o.items.forEach((item, i) => {
+        const itemLineTotal = (item.discountedPrice * item.qty).toFixed(2);
+        t += `${(i + 1).toString().padEnd(3)} ${item.title.substring(0, 32).padEnd(33)} ${item.qty.toString().padEnd(6)} ${item.discountedPrice.toFixed(2).padEnd(10)} ${itemLineTotal}\n`;
+        if (item.discRate > 0) {
+          t += `    [${Math.round(item.discRate * 100)}% Discount Applied | ${item.type} Category]\n`;
+        }
+      });
+      t +=
+`----------------------------------------------------------------
+ORIGINAL SUBTOTAL:                               ₹ ${o.origTotal.toFixed(2).padStart(10)}
+DISCOUNTS (SAVINGS):                           - ₹ ${totalSavings.toFixed(2).padStart(10)}
+TAX / GST (Books Exempt):                        ₹       0.00
+================================================================
+NET PAYABLE AMOUNT:                              ₹ ${o.finalTotal.toFixed(2).padStart(10)}
+================================================================
+ PAYMENT MODE : Paid via ${o.paymentMode}
+ STATUS       : TRANSACTION COMPLETED & STOCK DEDUCTED
+================================================================
+           Thank you for visiting Heritage Bookstore!
+================================================================`;
+      return t;
     }
 
     function checkoutPosOrder() {
@@ -1309,8 +1474,6 @@
         }
       });
 
-      const totalSavings = origTotal - finalTotal;
-
       // 2. CREATE ORDER
       const newOrder = {
         id: state.orders.length + 1,
@@ -1326,40 +1489,11 @@
       saveState(state);
 
       // 3. GENERATE INVOICE RECEIPT TEXT
-      let receiptText = 
-`================================================================
-                 HERITAGE BOOKSTORE
-              Bookshop Automation Software (BAS v2.0)
-                 Kolkata, West Bengal
-================================================================
- Invoice No : ${orderNum}         Date: ${orderDate}
- Customer   : ${customerName}
- Cashier    : ${state.currentUser.name} (${document.getElementById('pos-counter-label').innerText})
-----------------------------------------------------------------
-SL  ITEM DESCRIPTION                     QTY    RATE(₹)    TOTAL(₹)
-----------------------------------------------------------------\n`;
-
-      posCart.forEach((item, i) => {
-        const itemLineTotal = (item.discountedPrice * item.qty).toFixed(2);
-        receiptText += `${(i + 1).toString().padEnd(3)} ${item.title.substring(0, 32).padEnd(33)} ${item.qty.toString().padEnd(6)} ${item.discountedPrice.toFixed(2).padEnd(10)} ${itemLineTotal}\n`;
-        if (item.discRate > 0) {
-          receiptText += `    [Dynamic ${item.discRate * 100}% Discount Applied | ${item.type} Category]\n`;
-        }
+      const receiptText = buildInvoiceText({
+        orderNum: orderNum, orderDate: orderDate, customerName: customerName,
+        cashier: state.currentUser.name + ' (' + document.getElementById('pos-counter-label').innerText + ')',
+        items: posCart, origTotal: origTotal, finalTotal: finalTotal, paymentMode: paymentMode
       });
-
-      receiptText += 
-`----------------------------------------------------------------
-ORIGINAL SUBTOTAL:                               ₹ ${origTotal.toFixed(2).padStart(10)}
-DYNAMIC DISCOUNTS (SAVINGS):                   - ₹ ${totalSavings.toFixed(2).padStart(10)}
-TAX / GST (Books Exempt):                        ₹       0.00
-================================================================
-NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).padStart(10)}
-================================================================
- PAYMENT STRATEGY : Paid via ${paymentMode}
- STATUS           : TRANSACTION COMPLETED & STOCK DEDUCTED
-================================================================
-           Thank you for visiting Heritage Bookstore!
-================================================================`;
 
       document.getElementById('invoice-receipt-content').innerText = receiptText;
       openModal('modal-invoice');
@@ -1369,6 +1503,173 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
       updateCartUI();
       renderPosCatalog();
       showToast(`Sale completed! Invoice ${orderNum} generated.`, 'success');
+    }
+
+    // --- 5b. CUSTOMER STOREFRONT: BROWSE, CART, CHECKOUT, MY ORDERS ---
+    let customerCart = [];
+    let browseCategory = 'All';
+
+    function setBrowseCategory(cat) { browseCategory = cat; renderBrowse(); }
+
+    function renderBrowse() {
+      const grid = document.getElementById('browse-grid');
+      if (!grid) return;
+      const q = (document.getElementById('browse-search').value || '').toLowerCase().trim();
+      const cats = ['All', ...new Set(state.books.map(b => b.category))];
+      if (!cats.includes(browseCategory)) browseCategory = 'All';
+      document.getElementById('browse-chips').innerHTML = cats.map(c =>
+        `<button type="button" class="chip ${c === browseCategory ? 'active' : ''}" data-cat="${xmlEsc(c)}" onclick="setBrowseCategory(this.dataset.cat)">${xmlEsc(c)}</button>`).join('');
+
+      const list = state.books.filter(b =>
+        (browseCategory === 'All' || b.category === browseCategory) &&
+        (!q || (b.title + ' ' + b.author + ' ' + b.isbn).toLowerCase().includes(q)));
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><div class="es-title">No books match your search</div>Try a different keyword or category.</div>';
+        return;
+      }
+      grid.innerHTML = list.map(b => {
+        const rate = discountRateFor(b.type);
+        const price = b.price * (1 - rate);
+        const chipCls = b.stock <= 0 ? 'stock-out' : (b.stock <= 15 ? 'stock-low' : 'stock-ok');
+        const chipTxt = b.stock <= 0 ? 'Sold out' : (b.stock <= 15 ? 'Only ' + b.stock + ' left' : b.stock + ' in stock');
+        return `
+          <div class="shop-card">
+            <div class="shop-stage">
+              <img class="shop-cover" alt="" src="${coverSVG(b.title, b.category)}">
+              <span class="stock-chip ${chipCls}">${chipTxt}</span>
+            </div>
+            <div class="shop-title">${xmlEsc(b.title)}</div>
+            <div class="shop-author">${xmlEsc(b.author)}</div>
+            <div class="shop-price-row">
+              <span class="shop-price">&#8377; ${price.toFixed(0)}</span>
+              ${rate > 0 ? `<s>&#8377; ${b.price.toFixed(0)}</s><span class="shop-off">${Math.round(rate * 100)}% off</span>` : ''}
+            </div>
+            <button class="btn btn-primary btn-sm shop-add" ${b.stock <= 0 ? 'disabled style="opacity:.5;"' : ''} onclick="addToCustomerCart(${b.id})">🛒 Add to Cart</button>
+          </div>`;
+      }).join('');
+    }
+
+    function addToCustomerCart(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      if (book.stock <= 0) { showToast('Sorry, this book is sold out.', 'error'); return; }
+      const existing = customerCart.find(i => i.bookId === bookId);
+      if (existing) {
+        if (existing.qty >= book.stock) { showToast(`Only ${book.stock} copies available.`, 'error'); return; }
+        existing.qty++;
+      } else {
+        const rate = discountRateFor(book.type);
+        customerCart.push({ bookId: book.id, title: book.title, type: book.type, originalPrice: book.price,
+          discountedPrice: book.price * (1 - rate), discRate: rate, qty: 1 });
+      }
+      updateNavCart();
+      showToast(`Added "${book.title.substring(0, 26)}" to your cart`, 'success');
+    }
+
+    function changeCartQty(index, delta) {
+      const item = customerCart[index];
+      if (!item) return;
+      const book = state.books.find(b => b.id === item.bookId);
+      const next = item.qty + delta;
+      if (next <= 0) { customerCart.splice(index, 1); }
+      else if (book && next > book.stock) { showToast(`Only ${book.stock} copies available.`, 'error'); return; }
+      else { item.qty = next; }
+      renderCustomerCart();
+    }
+
+    function removeCartItem(index) { customerCart.splice(index, 1); renderCustomerCart(); }
+    function clearCustomerCart() { customerCart = []; renderCustomerCart(); }
+
+    function updateNavCart() {
+      const n = customerCart.reduce((a, i) => a + i.qty, 0);
+      const btn = document.getElementById('nav-cart-btn');
+      if (btn) btn.innerText = '🛍️ My Cart & Checkout' + (n ? ' (' + n + ')' : '');
+    }
+
+    function renderCustomerCart() {
+      const box = document.getElementById('customer-cart-items');
+      if (!box) return;
+      let orig = 0, fin = 0;
+      if (customerCart.length === 0) {
+        box.innerHTML = '<div class="empty-state"><div class="es-title">Your cart is empty</div>Open <strong>Browse Books</strong> and add a few books you love.</div>';
+      } else {
+        box.innerHTML = customerCart.map((item, idx) => {
+          orig += item.originalPrice * item.qty;
+          fin += item.discountedPrice * item.qty;
+          return `
+            <div class="cart-line">
+              <img class="cover-thumb" alt="" src="${coverSVG(item.title, item.type)}">
+              <div style="flex: 1;">
+                <div style="font-weight: 700;">${xmlEsc(item.title)}</div>
+                <div style="font-size: 13px; color: var(--text-muted);">&#8377; ${item.discountedPrice.toFixed(2)} each${item.discRate > 0 ? ' &bull; ' + Math.round(item.discRate * 100) + '% off' : ''}</div>
+              </div>
+              <div class="qty-ctl"><button type="button" onclick="changeCartQty(${idx}, -1)">&minus;</button><span>${item.qty}</span><button type="button" onclick="changeCartQty(${idx}, 1)">+</button></div>
+              <strong style="min-width: 90px; text-align: right;">&#8377; ${(item.discountedPrice * item.qty).toFixed(2)}</strong>
+              <button type="button" class="btn btn-outline btn-sm" onclick="removeCartItem(${idx})">&times;</button>
+            </div>`;
+        }).join('');
+      }
+      document.getElementById('cust-original').innerText = '₹ ' + orig.toFixed(2);
+      document.getElementById('cust-savings').innerText = '- ₹ ' + (orig - fin).toFixed(2);
+      document.getElementById('cust-total').innerText = '₹ ' + fin.toFixed(2);
+      updateNavCart();
+      renderMyOrders();
+    }
+
+    function placeCustomerOrder() {
+      if (!state.currentUser) return;
+      if (customerCart.length === 0) { showToast('Your cart is empty. Add some books first!', 'error'); return; }
+      // re-check stock (it may have changed while the cart was open)
+      for (const item of customerCart) {
+        const book = state.books.find(b => b.id === item.bookId);
+        if (!book || book.stock < item.qty) {
+          showToast(`Sorry, "${item.title}" is no longer available in that quantity.`, 'error');
+          return;
+        }
+      }
+      const paymentMode = document.getElementById('cust-payment-method').value;
+      const orderNum = 'WEB-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+      const orderDate = new Date().toLocaleString();
+      let orig = 0, fin = 0;
+      customerCart.forEach(item => {
+        orig += item.originalPrice * item.qty;
+        fin += item.discountedPrice * item.qty;
+        const book = state.books.find(b => b.id === item.bookId);
+        book.stock = Math.max(0, book.stock - item.qty);
+      });
+      state.orders.unshift({
+        id: state.orders.length + 1, orderNumber: orderNum, date: orderDate,
+        customer: state.currentUser.name, customerUsername: state.currentUser.username,
+        cashier: 'Online Order', paymentMode: paymentMode, total: fin, status: 'COMPLETED'
+      });
+      saveState(state);
+      document.getElementById('invoice-receipt-content').innerText = buildInvoiceText({
+        orderNum: orderNum, orderDate: orderDate, customerName: state.currentUser.name,
+        cashier: 'Online Order (Customer Portal)', items: customerCart, origTotal: orig, finalTotal: fin, paymentMode: paymentMode
+      });
+      openModal('modal-invoice');
+      customerCart = [];
+      renderCustomerCart();
+      renderBrowse();
+      showToast(`Order placed! Invoice ${orderNum} generated.`, 'success');
+    }
+
+    function renderMyOrders() {
+      const tbody = document.getElementById('my-orders-tbody');
+      if (!tbody || !state.currentUser) return;
+      const u = state.currentUser;
+      const mine = state.orders.filter(o => o.customerUsername === u.username || (!o.customerUsername && String(o.customer).startsWith(u.name)));
+      tbody.innerHTML = mine.length === 0
+        ? '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 26px;">You have not placed any orders yet.</td></tr>'
+        : mine.map(o => `
+          <tr>
+            <td><strong style="font-family: monospace;">${xmlEsc(o.orderNumber)}</strong></td>
+            <td>${xmlEsc(o.date)}</td>
+            <td><span class="badge badge-amber">${xmlEsc(o.paymentMode)}</span></td>
+            <td><strong>₹ ${o.total.toFixed(2)}</strong></td>
+            <td><span class="badge badge-green">${xmlEsc(o.status)}</span></td>
+          </tr>`).join('');
     }
 
     // --- 6. INVENTORY CRUD (DFD 0.2) ---
@@ -1413,7 +1714,7 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
         return;
       }
       if (price <= 0) {
-        showToast('Price must be greater than zero!', 'error');
+        showToast('Price must be greater than zero! (Encapsulation validation)', 'error');
         return;
       }
 
@@ -1609,13 +1910,16 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
       showToast(`DFD 0.5.4: Supply delivered! Stock for "${vo.title}" increased by +${vo.quantity} units.`, 'success');
     }
 
-    // --- 10. REGISTRATION (Shopkeeper, Customer, Vendor) ---
+    // --- 11. REGISTRATION FOR ALL 4 ROLES ---
     function updateRegFields() {
       const role = document.getElementById('reg-role').value;
       const label = document.getElementById('reg-role-extra-label');
       const input = document.getElementById('reg-role-extra-input');
 
-      if (role === 'shopkeeper') {
+      if (role === 'owner') {
+        label.innerText = 'Executive Branch Name';
+        input.placeholder = 'e.g. Kolkata Main Branch';
+      } else if (role === 'shopkeeper') {
         label.innerText = 'Assigned POS Counter Terminal ID';
         input.placeholder = 'e.g. POS-COUNTER-02';
       } else if (role === 'vendor') {
@@ -1631,7 +1935,7 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
     const TAB_ACCESS = {
       owner: ['pos', 'inventory', 'analytics', 'customer-portal', 'vendor-portal'],
       shopkeeper: ['pos', 'inventory', 'customer-portal'],
-      customer: ['customer-portal'],
+      customer: ['browse', 'cart', 'customer-portal'],
       vendor: ['vendor-portal']
     };
     let authRole = null;
@@ -1671,6 +1975,8 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
     function logout() {
       sessionStorage.removeItem('bas_session');
       state.currentUser = null;
+      customerCart = [];
+      updateNavCart();
       applyAuthState();
     }
 
@@ -1692,7 +1998,7 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
         b.style.display = (m && allowed.includes(m[1])) ? '' : 'none';
       });
       updateUserDisplay();
-      renderPosCatalog(); renderInventory(); renderAnalytics(); renderCustomerDemandsAndFeedback(); renderVendorOrders();
+      renderPosCatalog(); renderInventory(); renderAnalytics(); renderCustomerDemandsAndFeedback(); renderVendorOrders(); renderBrowse(); renderCustomerCart();
       showTab(allowed[0]);
     }
 
@@ -1741,7 +2047,7 @@ NET PAYABLE AMOUNT:                              ₹ ${finalTotal.toFixed(2).pad
       renderCustomerDemandsAndFeedback();
       renderVendorOrders();
     });
-
+  
     // ===== Visual flourishes: generated covers, hero shelf, dust motes, count-up =====
     const COVER_PALETTES = [['#7A2630','#4A141C','#E8C482'],['#22385C','#12203A','#E2C080'],['#2C5442','#183428','#E6C88C'],['#A06C30','#6E461C','#FAE8BE'],['#48345C','#2C1E40','#E4C496'],['#225C60','#123A3E','#ECD096'],['#5C4634','#382818','#E8C896'],['#783A28','#502216','#EECE96']];
     function hashStr(t) { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
